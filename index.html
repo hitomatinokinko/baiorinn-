@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【完全復活】海の見える街 全5段フルデータ＆自動楽譜コンバーター</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #1e293b;
+            color: #f8fafc;
+            text-align: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1050px;
+            margin: 0 auto;
+            background: #0f172a;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        h1 { color: #38bdf8; margin-bottom: 5px; font-size: 26px; }
+        h2 { color: #94a3b8; font-size: 14px; margin-top: 0; margin-bottom: 25px; }
+        
+        /* 🎵 楽曲管理＆インポートパネル */
+        .song-manager-box {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            border: 2px solid #38bdf8;
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .flex-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .upload-zone {
+            background: #1e293b;
+            border: 2px dashed #a855f7;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #c084fc;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .song-title-display {
+            font-size: 20px;
+            font-weight: bold;
+            color: #fbbf24;
+            text-shadow: 0 0 8px rgba(251,191,36,0.3);
+        }
+
+        .btn-group {
+            margin: 15px 0;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        button {
+            border: none;
+            padding: 12px 24px;
+            font-size: 15px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .primary-btn { background-color: #38bdf8; color: #0f172a; }
+        .primary-btn:hover { background-color: #7dd3fc; transform: translateY(-1px); }
+        .save-btn { background-color: #22c55e; color: white; }
+        .reset-btn { background-color: #64748b; color: white; }
+        .clear-btn { background-color: #ef4444; color: white; }
+        .mode-btn { background-color: #f97316; color: white; }
+        .mode-btn.active-mode { background-color: #22c55e; }
+
+        /* 💪 筋肉＆ベンチプレス育成エリア */
+        .fitness-gym-area {
+            background: linear-gradient(135deg, #1e1b4b, #311042);
+            border: 3px solid #4f46e5;
+            border-radius: 16px;
+            padding: 20px;
+            margin: 20px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 240px;
+            position: relative;
+            overflow: hidden;
+        }
+        .gym-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #a5b4fc;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .macho-svg { width: 200px; height: 180px; transition: all 0.3s ease; }
+
+        /* コントロールパネル */
+        .add-form-box {
+            background-color: #1e293b;
+            border: 2px dashed #475569;
+            border-radius: 14px;
+            padding: 15px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .playing-mode .add-form-box { opacity: 0.15; pointer-events: none; }
+        .form-group { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: bold; }
+        select { padding: 8px 12px; border: 1px solid #475569; border-radius: 6px; font-size: 13px; background-color: #0f172a; color: white; }
+
+        /* 楽譜エリア */
+        .score-box { background-color: #0f172a; border: 2px solid #334155; border-radius: 14px; padding: 25px; margin: 20px 0; text-align: left; }
+        .section-title { font-weight: bold; color: #38bdf8; margin-bottom: 12px; display: block; border-left: 5px solid #38bdf8; padding-left: 10px; font-size: 15px; }
+        .score-line { margin-bottom: 30px; padding: 15px; background: #1e293b; border-radius: 12px; border: 1px solid #334155; transition: all 0.3s ease; }
+        .notes-container { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 12px; min-height: 80px; padding-top: 10px; }
+        
+        .playing-mode .score-line { opacity: 0.15; transform: scale(0.97); }
+        .playing-mode .score-line.current-focus-line { opacity: 1; transform: scale(1.01); background-color: #1e293b; box-shadow: 0 0 20px rgba(56, 189, 248, 0.2); border: 2px solid #38bdf8; }
+
+        /* カードのデザイン */
+        .note-card { background: #0f172a; border: 3px solid #475569; border-radius: 10px; padding: 10px 6px; min-width: 60px; text-align: center; position: relative; cursor: grab; }
+        .finger-display { display: block; font-size: 28px; font-weight: bold; line-height: 1.2; margin: 2px 0; }
+        .card-red { border-color: #ef4444; color: #fca5a5; }
+        .card-green { border-color: #22c55e; color: #86efac; }
+        .card-blue { border-color: #3b82f6; color: #93c5fd; }
+
+        .note-card.active { transform: scale(1.2) !important; box-shadow: 0 0 15px currentColor !important; z-index: 10; background-color: #1e293b; }
+        .note-card.cleared { opacity: 0.2; transform: scale(0.9); }
+        .string-guide { font-size: 10px; font-weight: bold; color: #94a3b8; display: block; margin-top: 3px; }
+        .insert-spot { display: none; align-items: center; justify-content: center; min-width: 45px; height: 62px; border: 2px dashed #38bdf8; background: #1e293b; color: #38bdf8; font-size: 11px; font-weight: bold; border-radius: 8px; cursor: pointer; }
+        .delete-btn { position: absolute; top: -6px; right: -6px; background: #ef4444; color: white; border: none; border-radius: 50%; width: 17px; height: 17px; font-size: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .playing-mode .delete-btn { display: none; }
+
+        /* 判定エリア */
+        .live-box { background: #1e293b; border: 2px solid #334155; border-radius: 14px; padding: 25px; margin-top: 25px; }
+        .current-note { font-size: 54px; font-weight: bold; color: #f8fafc; }
+        .pitch-indicator { font-size: 22px; margin-top: 12px; font-weight: bold; min-height: 35px; }
+        .result-good { color: #22c55e; }
+        .result-low { color: #eab308; }
+        .result-high { color: #ef4444; }
+
+        /* 🏆 大会ステージ */
+        .stage-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .stage-card {
+            background: linear-gradient(to bottom, #111827, #030712);
+            border: 4px solid #fbbf24;
+            border-radius: 24px;
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+            box-shadow: 0 0 50px rgba(251, 191, 36, 0.3);
+            animation: stageAppear 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes stageAppear { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .stage-title { color: #fbbf24; font-size: 28px; font-weight: bold; margin-bottom: 5px; text-shadow: 0 0 10px rgba(251,191,36,0.5); }
+        .stage-rank { font-size: 72px; font-weight: 900; color: #fbbf24; margin: 20px 0; text-shadow: 0 0 20px rgba(251,191,36,0.8); }
+        .comment-box { background: #1f2937; border-left: 6px solid #fbbf24; padding: 15px; text-align: left; border-radius: 0 12px 12px 0; margin: 20px 0; font-size: 15px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎻 バイオリン筋肉判定アプリ</h1>
+    <h2>〜 海の見える街（全47音フル復活版）＆自動楽譜インポーター 〜</h2>
+    
+    <div class="song-manager-box">
+        <div class="flex-row">
+            <div class="form-group">
+                <label for="songSelect">📂 挑戦する曲:</label>
+                <select id="songSelect" style="font-size: 16px; font-weight: bold; border-color:#38bdf8;"></select>
+            </div>
+            <button id="createNewSongBtn" class="primary-btn" style="padding: 6px 15px; font-size:13px; background-color:#a855f7; color:white;">＋ 手動で新しい曲を作る</button>
+            <button id="deleteSongBtn" class="clear-btn" style="padding: 6px 15px; font-size:13px;">削除</button>
+        </div>
+        
+        <div class="upload-zone">
+            <span>📄 楽譜データ(.musicxml / .xml)を自動インポート:</span>
+            <input type="file" id="xmlUploader" accept=".musicxml,.xml" style="color: #6366f1;">
+        </div>
+
+        <div class="song-title-display" id="songTitleDisplay">曲名</div>
+    </div>
+
+    <div class="btn-group">
+        <button id="startBtn" class="primary-btn">判定スタート (マイクON)</button>
+        <button id="resetPlayBtn" class="reset-btn">最初からリトライ</button>
+        <button id="saveScoreBtn" class="save-btn">💾 現在の楽譜を保存</button>
+        <button id="resetAllSongsBtn" class="clear-btn" style="background-color: #475569;">全楽曲を初期リセット</button>
+    </div>
+
+    <div class="fitness-gym-area">
+        <div class="gym-title" id="gymStatus">マイクONでジムがオープンします</div>
+        <svg class="macho-svg" id="machoVisual" viewBox="0 0 200 180">
+            <line x1="40" y1="130" x2="160" y2="130" stroke="#475569" stroke-width="6" />
+            <line x1="60" y1="130" x2="60" y2="170" stroke="#475569" stroke-width="5" />
+            <line x1="140" y1="130" x2="140" y2="170" stroke="#475569" stroke-width="5" />
+            <rect x="70" y="115" width="60" height="20" fill="#334155" rx="3" />
+            <circle id="machoHead" cx="100" cy="110" r="10" fill="#f8fafc" />
+            <path id="machoChest" d="M 85,120 Q 100,125 115,120" stroke="#f8fafc" stroke-width="4" fill="none" />
+            <path id="leftArm" d="M 75,120 L 70,90 L 60,90" stroke="#f8fafc" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <path id="rightArm" d="M 125,120 L 130,90 L 140,90" stroke="#f8fafc" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <g id="barbell" transform="translate(0, 0)">
+                <line x1="20" y1="85" x2="180" y2="85" stroke="#94a3b8" stroke-width="4" />
+                <rect id="plateL1" x="20" y="70" width="10" height="30" fill="#475569" rx="2" />
+                <rect id="plateR1" x="170" y="70" width="10" height="30" fill="#475569" rx="2" />
+                <rect id="plateL2" x="32" y="65" width="10" height="40" fill="#1e293b" rx="2" display="none"/>
+                <rect id="plateR2" x="158" y="65" width="10" height="40" fill="#1e293b" rx="2" display="none"/>
+            </g>
+        </svg>
+    </div>
+
+    <div class="add-form-box">
+        <div class="form-group">
+            <label>追加先:</label>
+            <select id="newLineSelect">
+                <option value="1">1段目</option><option value="2">2段目</option><option value="3">3段目</option>
+                <option value="4">4段目</option><option value="5">5段目</option><option value="6">6段目</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>🎵 音程:</label>
+            <select id="newNote">
+                <option value="D4">D線 開放 (レ)</option><option value="E4">D線 1指 (ミ)</option>
+                <option value="F4">D線 2指低 (ファ)</option><option value="F#4">D線 2指高 (ファ#)</option>
+                <option value="G4">D線 3指 (ソ)</option><option value="A4">A線 開放 (ラ)</option>
+                <option value="B♭4">A線 1指低 (シ♭)</option><option value="B4">A線 1指高 (シ)</option>
+                <option value="C5">A線 2指低 (ド)</option><option value="C#5">A線 2指高 (ド#)</option>
+                <option value="D5">A線 3指 (レ)</option><option value="E5">E線 1指高 (ミ)</option>
+                <option value="F5">E線 2指低 (ファ)</option><option value="G5">E線 3指 (ソ)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>✍️ 指番号:</label>
+            <select id="newFinger">
+                <option value="0">0</option><option value="1" selected>1</option>
+                <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>🎨 色:</label>
+            <select id="newColor">
+                <option value="red">赤</option><option value="green">緑</option><option value="blue">青</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>🎻 弦:</label>
+            <select id="newString">
+                <option value="D線">D線</option><option value="A線" selected>A線</option><option value="E線">E線</option>
+                <option value="A線(開)">A線(開)</option><option value="A線(タイ)">A線(タイ)</option>
+            </select>
+        </div>
+        
+        <button id="addNoteBtn" class="primary-btn" style="padding: 6px 12px; font-size:12px;">＋ 段の末尾に追加</button>
+        <button id="toggleInsertModeBtn" class="mode-btn" style="padding: 6px 12px; font-size:12px;">スキマに挿入モード</button>
+    </div>
+
+    <div class="score-box" id="scoreBox"></div>
+
+    <div class="live-box">
+        <p style="margin:0; color:#94a3b8; font-weight: bold;">現在のあなたの指番号</p>
+        <div id="currentNote" class="current-note">--</div>
+        <div id="pitchFreq" style="color: #64748b; font-weight: 500;">-- Hz</div>
+        <div id="judgment" class="pitch-indicator">マイクをONにして弾いてください</div>
+    </div>
+</div>
+
+<div class="stage-overlay" id="contestStage">
+    <div class="stage-card">
+        <div class="stage-title">🏆 全日本バイオリン・マッスル選手権 🏆</div>
+        <p style="color: #94a3b8; margin: 0;">FINAL RESULT</p>
+        <div class="stage-rank" id="finalRank">第 ?? 位</div>
+        <div style="font-size: 18px; font-weight: bold; margin-bottom: 10px;" id="machoGrade">【ひよっこビルダー】</div>
+        <div class="comment-box" id="judgeComment">審査員コメント</div>
+        <button class="primary-btn" onclick="closeContestStage()" style="background-color: #fbbf24; margin-top: 15px;">ジムに戻る</button>
+    </div>
+</div>
+
+<script>
+// 音符名から運指を弾き出すロジック
+function convertStepAlterToViolinCard(step, alter, octave) {
+    let noteName = step;
+    if (alter === 1) noteName += "#";
+    if (alter === -1) noteName += "♭";
+    noteName += octave;
+
+    const violinMap = {
+        "D4":  { finger: "0", string: "D線", color: "green" },
+        "D#4": { finger: "1", string: "D線", color: "green" },
+        "E4":  { finger: "1", string: "D線", color: "green" },
+        "F4":  { finger: "2", string: "D線", color: "green" },
+        "F#4": { finger: "2", stroke: "D線", color: "green" },
+        "G4":  { finger: "3", string: "D線", color: "green" },
+        "G#4": { finger: "4", string: "D線", color: "green" },
+        "A4":  { finger: "0", string: "A線", color: "red" },
+        "B♭4": { finger: "1", string: "A線", color: "red" },
+        "B4":  { finger: "1", string: "A線", color: "red" },
+        "C5":  { finger: "2", string: "A線", color: "red" },
+        "C#5": { finger: "2", string: "A線", color: "red" },
+        "D5":  { finger: "3", string: "A線", color: "red" },
+        "D#5": { finger: "4", string: "A線", color: "red" },
+        "E5":  { finger: "1", string: "E線", color: "blue" },
+        "F5":  { finger: "2", string: "E線", color: "blue" },
+        "F#5": { finger: "2", string: "E線", color: "blue" },
+        "G5":  { finger: "3", string: "E線", color: "blue" },
+        "G#5": { finger: "4", string: "E線", color: "blue" },
+        "A5":  { finger: "4", string: "E線", color: "blue" }
+    };
+    return violinMap[noteName] ? { note: noteName, ...violinMap[noteName] } : { note: "D4", finger: "0", string: "D線", color: "green" };
+}
+
+// 🎼 【全47音完全大復活！！！】これぞ海の見える街の真のフルデータです！
+const presetSongs = {
+    "海の見える街": [
+        // 1段目
+        { note: "F4", finger: "4", color: "green", string: "D線", line: "1" },
+        { note: "G4", finger: "3", color: "green", string: "D線", line: "1" },
+        { note: "A4", finger: "2", color: "green", string: "D線", line: "1" },
+        { note: "B♭4", finger: "3", color: "green", string: "D線", line: "1" },
+        { note: "D5", finger: "3", color: "red", string: "A線", line: "1" },     
+        { note: "D5", finger: "3", color: "red", string: "A線(タイ)", line: "1" }, 
+        { note: "C5", finger: "2", color: "red", string: "A線", line: "1" },
+        { note: "B♭4", finger: "1", color: "red", string: "A線", line: "1" },
+        { note: "A4", finger: "0", color: "green", string: "A線", line: "1" },
+        { note: "B♭4", finger: "4", color: "green", string: "A線", line: "1" },   
+        // 2段目
+        { note: "A4", finger: "3", color: "red", string: "A線", line: "2" },
+        { note: "G4", finger: "0", color: "red", string: "A線", line: "2" },      
+        { note: "F4", finger: "1", color: "red", string: "D線", line: "2" },
+        { note: "G4", finger: "1", color: "red", string: "D線", line: "2" },      
+        { note: "A4", finger: "0", color: "blue", string: "A線(開)", line: "2" }, 
+        { note: "A4", finger: "1", color: "red", string: "A線", line: "2" },
+        // 3段目
+        { note: "A4", finger: "1", color: "blue", string: "A線", line: "3" },     
+        { note: "D5", finger: "4", color: "red", string: "A線", line: "3" },      
+        { note: "C5", finger: "3", color: "red", string: "A線", line: "3" },
+        { note: "B♭4", finger: "2", color: "red", string: "A線", line: "3" },
+        { note: "A4", finger: "1", color: "red", string: "A線", line: "3" },
+        { note: "G4", finger: "0", color: "red", string: "A線", line: "3" },
+        { note: "A4", finger: "0", color: "blue", string: "A線(開)", line: "3" },
+        { note: "F4", finger: "4", color: "green", string: "D線", line: "3" },
+        // 4段目（ここからサビの激アツ展開！）
+        { note: "G4", finger: "3", color: "green", string: "D線", line: "4" },
+        { note: "A4", finger: "2", color: "green", string: "D線", line: "4" },
+        { note: "B♭4", finger: "3", color: "green", string: "D線", line: "4" },
+        { note: "C5", finger: "2", color: "red", string: "A線", line: "4" },
+        { note: "D5", finger: "3", color: "red", string: "A線", line: "4" },
+        { note: "E5", finger: "1", color: "blue", string: "E線", line: "4" },
+        { note: "F5", finger: "2", color: "blue", string: "E線", line: "4" },
+        { note: "G5", finger: "3", color: "blue", string: "E線", line: "4" },
+        { note: "A4", finger: "0", color: "blue", string: "A線(開)", line: "4" },
+        { note: "B♭4", finger: "1", color: "red", string: "A線", line: "4" },
+        { note: "A4", finger: "0", color: "red", string: "A線", line: "4" },
+        { note: "G4", finger: "3", color: "green", string: "D線", line: "4" },
+        // 5段目（感動のラストフィニッシュ！）
+        { note: "A4", finger: "0", color: "blue", string: "A線(開)", line: "5" },
+        { note: "B♭4", finger: "1", color: "red", string: "A線", line: "5" },
+        { note: "A4", finger: "0", color: "red", string: "A線", line: "5" },
+        { note: "G4", finger: "3", color: "green", string: "D線", line: "5" },
+        { note: "F4", finger: "2", color: "green", string: "D線", line: "5" },
+        { note: "E4", finger: "1", color: "green", string: "D線", line: "5" },
+        { note: "F4", finger: "2", color: "green", string: "D線", line: "5" },
+        { note: "D4", finger: "0", color: "green", string: "D線", line: "5" },
+        { note: "E4", finger: "1", color: "green", string: "D線", line: "5" },
+        { note: "F4", finger: "2", color: "green", string: "D線", line: "5" },
+        { note: "G4", finger: "3", color: "green", string: "D線", line: "5" }
+    ]
+};
+
+let allSongsData = {};
+let currentSongName = "海の見える街";
+let melody = [];
+let totalNotesAttempted = 0;
+let badPitchCount = 0;
+
+function initSongsSystem() {
+    const saved = localStorage.getItem('violin_multi_songs_data');
+    if (saved) {
+        allSongsData = JSON.parse(saved);
+        // 海の見える街のデータだけ強制的に完全マックス版にリフレッシュ修復
+        allSongsData["海の見える街"] = JSON.parse(JSON.stringify(presetSongs["海の見える街"]));
+    } else {
+        allSongsData = JSON.parse(JSON.stringify(presetSongs));
+    }
+    localStorage.setItem('violin_multi_songs_data', JSON.stringify(allSongsData));
+    
+    const savedActive = localStorage.getItem('violin_active_song_name');
+    if (savedActive && allSongsData[savedActive]) {
+        currentSongName = savedActive;
+    } else {
+        currentSongName = "海の見える街";
+    }
+    
+    melody = allSongsData[currentSongName] || [];
+    refreshSongSelector();
+}
+
+function refreshSongSelector() {
+    const selector = document.getElementById('songSelect');
+    selector.innerHTML = "";
+    Object.keys(allSongsData).forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name; opt.innerText = name;
+        if(name === currentSongName) opt.selected = true;
+        selector.appendChild(opt);
+    });
+    document.getElementById('songTitleDisplay').innerText = `🏋️‍♂️ 現在地: 【 ${currentSongName} 】`;
+}
+
+// 📂 インポーターの処理
+document.getElementById('xmlUploader').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        try {
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(event.target.result, "text/xml");
+            const xmlNotes = xmlDoc.getElementsByTagName("note");
+            if (xmlNotes.length === 0) return alert("有効な音符データが見つかりませんでした。");
+
+            const importedCards = []; let currentLine = 1; let noteCountInLine = 0;
+            for (let i = 0; i < xmlNotes.length; i++) {
+                const nNode = xmlNotes[i];
+                if (nNode.getElementsByTagName("rest").length > 0) continue;
+                const stepNodes = nNode.getElementsByTagName("step");
+                const octaveNodes = nNode.getElementsByTagName("octave");
+                if (stepNodes.length === 0 || octaveNodes.length === 0) continue;
+
+                const step = stepNodes[0].textContent;
+                const octave = parseInt(octaveNodes[0].textContent);
+                let alter = 0; const alterNodes = nNode.getElementsByTagName("alter");
+                if (alterNodes.length > 0) alter = parseInt(alterNodes[0].textContent);
+
+                let card = convertStepAlterToViolinCard(step, alter, octave);
+                card.line = String(currentLine);
+                noteCountInLine++; if (noteCountInLine >= 8) { currentLine++; noteCountInLine = 0; }
+                importedCards.push(card);
+            }
+
+            let cleanName = file.name.replace(/\.[^/.]+$/, "");
+            let uniqueName = cleanName; let counter = 1;
+            while (allSongsData[uniqueName]) { uniqueName = cleanName + "_" + counter; counter++; }
+
+            synchronizeMelodyOrder();
+            allSongsData[currentSongName] = melody;
+            allSongsData[uniqueName] = importedCards;
+            currentSongName = uniqueName; melody = importedCards;
+
+            localStorage.setItem('violin_multi_songs_data', JSON.stringify(allSongsData));
+            localStorage.setItem('violin_active_song_name', currentSongName);
+            refreshSongSelector(); resetPlayState();
+            alert(`🎉 新曲「${uniqueName}」として自動インポートしました！（海の見える街フルセットは無傷で残っています）`);
+        } catch (err) { alert("パースエラーが発生しました。"); }
+    };
+    reader.readAsText(file);
+});
+
+document.getElementById('songSelect').addEventListener('change', (e) => {
+    synchronizeMelodyOrder(); allSongsData[currentSongName] = melody;
+    currentSongName = e.target.value; melody = allSongsData[currentSongName] || [];
+    localStorage.setItem('violin_active_song_name', currentSongName); resetPlayState();
+});
+
+document.getElementById('createNewSongBtn').addEventListener('click', () => {
+    const name = prompt("新曲タイトルを入力："); if (!name) return;
+    if (allSongsData[name]) return alert("すでにあります");
+    synchronizeMelodyOrder(); allSongsData[currentSongName] = melody;
+    allSongsData[name] = [{ note: "D4", finger: "0", color: "green", string: "D線", line: "1" }];
+    currentSongName = name; melody = allSongsData[name];
+    localStorage.setItem('violin_multi_songs_data', JSON.stringify(allSongsData));
+    localStorage.setItem('violin_active_song_name', currentSongName); refreshSongSelector(); resetPlayState();
+});
+
+document.getElementById('deleteSongBtn').addEventListener('click', () => {
+    if(Object.keys(allSongsData).length <= 1) return alert("全削除はできません。");
+    if(confirm(`「${currentSongName}」を削除しますか？`)) {
+        delete allSongsData[currentSongName]; currentSongName = Object.keys(allSongsData)[0];
+        melody = allSongsData[currentSongName]; localStorage.setItem('violin_multi_songs_data', JSON.stringify(allSongsData));
+        localStorage.setItem('violin_active_song_name', currentSongName); refreshSongSelector(); resetPlayState();
+    }
+});
+
+document.getElementById('resetAllSongsBtn').addEventListener('click', () => {
+    if(confirm("全リセットして初期設定に戻しますか？")) {
+        localStorage.removeItem('violin_multi_songs_data'); localStorage.removeItem('violin_active_song_name');
+        initSongsSystem(); resetPlayState();
+    }
+});
+
+const noteFrequencies = {
+    "D4": 293.66, "E4": 329.63, "F4": 349.23, "F#4": 369.99, "G4": 392.00, "A4": 440.00, "B♭4": 466.16,
+    "B4": 493.88, "C5": 523.25, "C#5": 554.37, "D5": 587.33, "E5": 659.25, "F5": 698.46, "G5": 783.99
+};
+let currentTargetIndex = 0; let correctHoldCounter = 0; const REQUIRED_HOLD_FRAMES = 14; 
+let audioContext = null; let analyser = null; let mediaStreamSource = null; let isPlaying = false; let isInsertMode = false;
+
+const startBtn = document.getElementById('startBtn'); const resetPlayBtn = document.getElementById('resetPlayBtn'); const saveScoreBtn = document.getElementById('saveScoreBtn');
+const addNoteBtn = document.getElementById('addNoteBtn'); const toggleInsertModeBtn = document.getElementById('toggleInsertModeBtn');
+const currentNoteEl = document.getElementById('currentNote'); const pitchFreqEl = document.getElementById('pitchFreq'); const judgmentEl = document.getElementById('judgment'); const scoreBoxEl = document.getElementById('scoreBox');
+const gymStatus = document.getElementById('gymStatus'); const barbell = document.getElementById('barbell'); const machoHead = document.getElementById('machoHead'); const machoChest = document.getElementById('machoChest'); const leftArm = document.getElementById('leftArm'); const rightArm = document.getElementById('rightArm'); const plateL2 = document.getElementById('plateL2'); const plateR2 = document.getElementById('plateR2');
+
+function getActiveLines() {
+    const lines = melody.map(m => parseInt(m.line || "1")); lines.push(1, 2, 3, 4, 5);
+    return Array.from(new Set(lines)).sort((a, b) => a - b).map(String);
+}
+function synchronizeMelodyOrder() {
+    const newMelody = [];
+    getActiveLines().forEach(lineNum => {
+        const container = document.getElementById(`container-${lineNum}`); if (!container) return;
+        container.querySelectorAll('.note-card').forEach(card => { const originalItem = card.myNodeData; originalItem.line = lineNum; newMelody.push(originalItem); });
+    });
+    melody = newMelody; updateFocusLine();
+}
+function renderScore() {
+    const activeLines = getActiveLines(); scoreBoxEl.innerHTML = "";
+    activeLines.forEach(lineNum => {
+        const lineBlock = document.createElement('div'); lineBlock.className = 'score-line'; lineBlock.id = `lineBlock-${lineNum}`;
+        lineBlock.innerHTML = `<span class="section-title">${lineNum}段目</span><div class="notes-container" id="container-${lineNum}"></div>`;
+        scoreBoxEl.appendChild(lineBlock); document.getElementById(`container-${lineNum}`).appendChild(createInsertSpot(lineNum, 0));
+    });
+    melody.forEach((item, index) => {
+        const lineNum = item.line || "1"; const container = document.getElementById(`container-${lineNum}`); if(!container) return;
+        const card = document.createElement('div'); let activeClass = (index === currentTargetIndex && isPlaying) ? 'active' : ''; if (index < currentTargetIndex && isPlaying) activeClass = 'cleared';
+        card.className = `note-card card-${item.color} ${activeClass}`; card.id = `note-${index}`; card.myNodeData = item;
+        card.innerHTML = `<button class="delete-btn" onclick="deleteNote(${index}, event)">×</button><span class="finger-display">${item.finger}</span><span class="string-guide">${item.string}</span>`;
+        container.appendChild(card); container.appendChild(createInsertSpot(lineNum, container.querySelectorAll('.note-card').length));
+    });
+    activeLines.forEach(lineNum => { new Sortable(document.getElementById(`container-${lineNum}`), { group: 'sharedScore', animation: 150, draggable: '.note-card', onEnd: function () { synchronizeMelodyOrder(); renderScore(); } }); });
+    updateFocusLine(); updateMachoVisual();
+}
+function createInsertSpot(lineNum, insertionLocalIndex) {
+    const spot = document.createElement('div'); spot.className = 'insert-spot'; spot.innerText = 'ココ'; spot.style.display = isInsertMode ? 'flex' : 'none';
+    spot.addEventListener('click', () => {
+        const newItem = { note: document.getElementById('newNote').value, finger: document.getElementById('newFinger').value, color: document.getElementById('newColor').value, string: document.getElementById('newString').value, line: lineNum };
+        const container = document.getElementById(`container-${lineNum}`); const cards = Array.from(container.querySelectorAll('.note-card')).map(c => c.myNodeData);
+        cards.splice(insertionLocalIndex, 0, newItem); let newMelody = [];
+        getActiveLines().forEach(l => { newMelody = newMelody.concat(l === lineNum ? cards : melody.filter(m => m.line === l)); });
+        melody = newMelody; isInsertMode = false; toggleInsertModeBtn.classList.remove('active-mode'); renderScore();
+    });
+    return spot;
+}
+function updateFocusLine() {
+    document.querySelectorAll('.score-line').forEach(block => block.classList.remove('current-focus-line'));
+    if (isPlaying && melody[currentTargetIndex]) {
+        scoreBoxEl.classList.add('playing-mode');
+        const targetBlock = document.getElementById(`lineBlock-${melody[currentTargetIndex].line || "1"}`); if (targetBlock) targetBlock.classList.add('current-focus-line');
+    } else { scoreBoxEl.classList.remove('playing-mode'); }
+}
+function updateMachoVisual() {
+    if (!isPlaying && currentTargetIndex === 0) {
+        gymStatus.innerText = "ジム：トレーニング前"; machoHead.setAttribute("fill", "#f8fafc");
+        machoChest.setAttribute("stroke-width", "3"); machoChest.setAttribute("stroke", "#f8fafc"); leftArm.setAttribute("stroke-width", "2"); leftArm.setAttribute("stroke", "#f8fafc"); rightArm.setAttribute("stroke-width", "2"); rightArm.setAttribute("stroke", "#f8fafc"); plateL2.style.display = "none"; plateR2.style.display = "none"; return;
+    }
+    const progress = currentTargetIndex / (melody.length || 1);
+    if (progress < 0.35) { gymStatus.innerText = `パンプアップ中（${Math.round(progress*100)}%）`; machoHead.setAttribute("fill", "#fed7aa"); machoChest.setAttribute("stroke-width", "5"); leftArm.setAttribute("stroke-width", "4"); rightArm.setAttribute("stroke-width", "4"); }
+    else if (progress < 0.75) { gymStatus.innerText = "デカい！仕上がってきた！"; machoHead.setAttribute("fill", "#f97316"); machoChest.setAttribute("stroke-width", "9"); leftArm.setAttribute("stroke-width", "7"); rightArm.setAttribute("stroke-width", "7"); plateL2.style.display = "block"; plateR2.style.display = "block"; }
+    else { gymStatus.innerText = "ゴールドメダル級！"; machoHead.setAttribute("fill", "#ea580c"); machoChest.setAttribute("stroke-width", "14"); leftArm.setAttribute("stroke-width", "11"); rightArm.setAttribute("stroke-width", "11"); }
+}
+function liftBarbellAnimation() {
+    barbell.setAttribute("transform", "translate(0, -25)"); leftArm.setAttribute("d", "M 75,120 L 70,65 L 60,65"); rightArm.setAttribute("d", "M 125,120 L 130,65 L 140,65");
+    setTimeout(() => { barbell.setAttribute("transform", "translate(0, 0)"); leftArm.setAttribute("d", "M 75,120 L 70,90 L 60,90"); rightArm.setAttribute("d", "M 125,120 L 130,90 L 140,90"); }, 150);
+}
+function runBodybuildingContest() {
+    stopAudio(); const totalChecks = totalNotesAttempted || 1; const accuracy = Math.max(0, (totalChecks - badPitchCount) / totalChecks);
+    let rank = 10; let grade = "一般ビルダー"; let comment = "";
+    if (accuracy > 0.92) { rank = 1; grade = "⭐【ミスター全日本マッスル王者】⭐"; comment = `完璧なピッチコントロール！「${currentSongName}」を見事に弾ききりました。`; }
+    else if (accuracy > 0.80) { rank = 2; grade = "🥈【優秀マッスル賞】🥈"; comment = "キレてます！安定したフォーム（音程）で素晴らしいバルクです！"; }
+    else { rank = 10; grade = "🏋️‍♂️【予選敗退】🏋️‍♂️"; comment = "バーベルがグラつきました。プロテインを飲んでリトライ！"; }
+    document.getElementById('finalRank').innerText = `第 ${rank} 位`; document.getElementById('machoGrade').innerText = grade; document.getElementById('judgeComment').innerText = comment; document.getElementById('contestStage').style.display = "flex";
+}
+window.closeContestStage = function() { document.getElementById('contestStage').style.display = "none"; resetPlayState(); }
+window.deleteNote = function(index, event) { event.stopPropagation(); melody.splice(index, 1); if (currentTargetIndex >= melody.length && currentTargetIndex > 0) currentTargetIndex--; renderScore(); };
+toggleInsertModeBtn.addEventListener('click', () => { isInsertMode = !isInsertMode; toggleInsertModeBtn.classList.toggle('active-mode', isInsertMode); document.querySelectorAll('.insert-spot').forEach(spot => spot.style.display = isInsertMode ? 'flex' : 'none'); });
+addNoteBtn.addEventListener('click', () => { melody.push({ note: document.getElementById('newNote').value, finger: document.getElementById('newFinger').value, color: document.getElementById('newColor').value, string: document.getElementById('newString').value, line: document.getElementById('newLineSelect').value }); renderScore(); });
+saveScoreBtn.addEventListener('click', () => { synchronizeMelodyOrder(); allSongsData[currentSongName] = melody; localStorage.setItem('violin_multi_songs_data', JSON.stringify(allSongsData)); alert(`💾セーブ完了！`); });
+function resetPlayState() { currentTargetIndex = 0; correctHoldCounter = 0; totalNotesAttempted = 0; badPitchCount = 0; renderScore(); judgmentEl.innerText = "演奏を待っています..."; currentNoteEl.innerText = "--"; pitchFreqEl.innerText = "-- Hz"; }
+resetPlayBtn.addEventListener('click', resetPlayState);
+startBtn.addEventListener('click', async () => {
+    if (isPlaying) { stopAudio(); return; }
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioContext = new (window.AudioContext || window.webkitAudioContext)(); analyser = audioContext.createAnalyser(); analyser.fftSize = 2048;
+        mediaStreamSource = audioContext.createMediaStreamSource(stream); mediaStreamSource.connect(analyser); isPlaying = true; startBtn.innerText = "判定ストップ"; renderScore(); updatePitch();
+    } catch (err) { alert("マイクを許可してください。"); }
+});
+function stopAudio() { isPlaying = false; startBtn.innerText = "判定スタート (マイクON)"; renderScore(); if (audioContext) audioContext.close(); }
+function autoCorrelate(buffer, sampleRate) {
+    let SIZE = buffer.length, rms = 0; for (let i = 0; i < SIZE; i++) rms += buffer[i] * buffer[i]; if (Math.sqrt(rms / SIZE) < 0.03) return -1;
+    let maxR = -1, bestPeriod = -1;
+    for (let period = 20; period < SIZE / 2; period++) {
+        let sum = 0; for (let i = 0; i < SIZE / 2; i++) sum += buffer[i] * buffer[i + period]; if (sum > maxR) { maxR = sum; bestPeriod = period; }
+    }
+    return bestPeriod > 0 ? sampleRate / bestPeriod : -1;
+}
+function updatePitch() {
+    if (!isPlaying) return;
+    const buffer = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(buffer); const frequency = autoCorrelate(buffer, audioContext.sampleRate);
+    if (melody.length === 0) return; if (currentTargetIndex >= melody.length) { runBodybuildingContest(); return; }
+    if (frequency !== -1 && frequency > 250 && frequency < 1000) {
+        totalNotesAttempted++; pitchFreqEl.innerText = `${frequency.toFixed(1)} Hz`;
+        let minDiff = Infinity, closestNote = "--";
+        for (const n in noteFrequencies) { let diff = Math.abs(frequency - noteFrequencies[n]); if (diff < minDiff) { minDiff = diff; closestNote = n; } }
+        if (closestNote !== "--") { const m = melody.find(x => x.note === closestNote); currentNoteEl.innerText = m ? m.finger : "?"; }
+        const targetFreq = noteFrequencies[melody[currentTargetIndex].note];
+        if (Math.abs(frequency - targetFreq) < 6.0) {
+            judgmentEl.innerText = "🎯 正しい音程！サー、挙げて！！"; judgmentEl.className = "pitch-indicator result-good"; correctHoldCounter++;
+            if (correctHoldCounter > REQUIRED_HOLD_FRAMES) { liftBarbellAnimation(); currentTargetIndex++; correctHoldCounter = 0; renderScore(); }
+        } else {
+            correctHoldCounter = 0; badPitchCount++;
+            if (frequency < targetFreq) { judgmentEl.innerText = `⬇️ 音が低い！`; judgmentEl.className = "pitch-indicator result-low"; }
+            else { judgmentEl.innerText = `⬆️ 音が高い！`; judgmentEl.className = "pitch-indicator result-high"; }
+        }
+    } else { judgmentEl.innerText = "演奏（リフト）を待っています..."; judgmentEl.className = "pitch-indicator"; }
+    requestAnimationFrame(updatePitch);
+}
+initSongsSystem();
+</script>
+</body>
+</html>
